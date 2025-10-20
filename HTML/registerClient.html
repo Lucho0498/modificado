@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Registro - Mesa de Ayuda</title>
+  <style>
+    body {
+      background-color: #f2f2f2;
+      font-family: Arial, sans-serif;
+    }
+    .container {
+      width: 400px;
+      margin: 40px auto;
+      background: #cff2f7;
+      border: 1px solid #bbb;
+      border-radius: 8px;
+      padding: 32px 24px;
+      box-shadow: 2px 2px 12px #bbb;
+    }
+    h1 {
+      text-align: left;
+      margin-bottom: 28px;
+      font-size: 25px;
+      color: #333;
+    }
+    label {
+      display: block;
+      font-size: 17px;
+      margin-bottom: 6px;
+      color: #222;
+      text-align: left;
+    }
+    input[type="text"],
+    input[type="email"],
+    input[type="password"] {
+      width: 100%;
+      padding: 7px 8px;
+      margin-bottom: 16px;
+      border: 1px solid #aaa;
+      border-radius: 4px;
+      font-size: 16px;
+      box-sizing: border-box;
+    }
+    .terms {
+      display: flex;
+      align-items: center;
+      margin-bottom: 16px;
+      font-size: 15px;
+      color: #222;
+    }
+    .terms input[type="checkbox"] {
+      margin-right: 8px;
+      margin-bottom: 0;
+    }
+    #resultado {
+      display: block;
+      margin-bottom: 18px;
+      font-size: 15px;
+      min-height: 20px;
+    }
+    button[type="submit"] {
+      width: 100%;
+      padding: 10px 0;
+      background: #0989a8;
+      color: white;
+      font-size: 18px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+    button[type="submit"]:hover {
+      background: #066a80;
+    }
+    .link-login {
+      text-align: left;
+      margin-top: 22px;
+      font-size: 15px;
+    }
+    .link-login a {
+      color: #0989a8;
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Registro de nuevo cliente</h1>
+    <form class="form" method="POST" autocomplete="off">
+  <label for="contacto">Correo</label>
+  <input id="contacto" name="contacto" type="email" placeholder="usuario@correo.com">
+
+  <label for="password">Contraseña</label>
+  <input id="password" name="password" type="password" placeholder="Contraseña">
+
+  <div class="terms">
+    <input id="termscondition" name="termscondition" type="checkbox">
+    <label for="termscondition" style="margin-bottom: 0;">Acepto los términos y condiciones</label>
+  </div>
+
+  <span id="resultado"></span>
+
+  <button type="submit">Registrarse</button>
+</form>
+    <div class="link-login">
+      <a href="loginClient.html">Volver al login</a>
+    </div>
+  </div>
+
+  <script src="registerClient.js" type="module"></script>
+</body>
+</html>

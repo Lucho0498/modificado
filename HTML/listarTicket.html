@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Sistema de Mesa de Ayuda</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; }
+        .user-info {
+            margin-bottom: 25px;
+            background: #f4f4f4;
+            padding: 14px 18px;
+            border-radius: 10px;
+            max-width: 720px;
+        }
+        .user-info label {
+            font-weight: bold;
+            color: #CD2323;
+            width: 140px;
+            display: inline-block;
+        }
+        .user-info td {
+            padding: 4px 12px;
+        }
+        .ticket-table {
+            border-collapse: collapse;
+            width: 100%;
+            max-width: 900px;
+            margin-top: 20px;
+            background: #fafafa;
+        }
+        .ticket-table th, .ticket-table td {
+            border: 1px solid #888;
+            padding: 8px 10px;
+            text-align: left;
+        }
+        .ticket-table th {
+            background-color: #e1e1e1;
+            font-weight: bold;
+        }
+        #mensajes { margin-top:20px; font-size: 16px; }
+        a { color: #2f2fdc; }
+        .no-tickets { margin-top: 18px; font-weight: bold; color: #444; }
+        .actions { margin-top: 12px; }
+    </style>
+</head>
+<body>
+    <a href="loginClient.html">Login</a> &gt; Listado de Tickets
+    <h2>Sistema de Mesa de Ayuda</h2>
+    <h3>Tickets activos por el usuario</h3>
+
+    <!-- Datos del usuario en formato tabla -->
+    <div class="user-info">
+        <table>
+            <tr>
+                <td><label>Cliente</label></td>
+                <td id="datoCliente">-</td>
+            </tr>
+            <tr>
+                <td><label>Nombre</label></td>
+                <td id="datoNombre">-</td>
+            </tr>
+            <tr>
+                <td><label>Contacto</label></td>
+                <td id="datoContacto">-</td>
+            </tr>
+            <tr>
+                <td><label>Último ingreso</label></td>
+                <td id="datoIngreso">-</td>
+            </tr>
+        </table>
+        <div class="actions">
+            <button id="cerrarSesion">Cerrar sesión</button>
+        </div>
+    </div>
+
+    <!-- Mensajes y tabla de tickets -->
+    <div id="mensajes"></div>
+    <div id="app"></div>
+
+    <script>
+    /* Script para cargar tickets desde /api/listarTicket usando el cliente guardado en sessionStorage.
+       Muestra "No tiene tickets existentes." si la respuesta viene vacía. */
+
+    function obtenerClienteLocal() {
+        const s = sessionStorage.getItem('cliente');
+        if (s) {
+            try {
+                return JSON.parse(s);
+            } catch (e) {
+                return null;
+            }
+        }
+        // fallback: intentar leer id por query param
+        const urlParams = new URLSearchParams(window.location.search);
+        const id = urlParams.get('id');
+        const contacto = urlParams.get('contacto');
+        const nombre = urlParams.get('nombre');
+        if (id) {
+            return { id, contacto: contacto || '', nombre: nombre || '' };
+        }
+        return null;
+    }
+
+    function escapeHtml(text) {
+        if (!text && text !== 0) return '';
+        return String(text)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+    }
+
+    function dibujarTabla(tickets) {
+        const container = document.getElementById("app");
+        if (!container) return;
+        container.innerHTML = ''; // limpiamos
+
+        let table = document.createElement("table");
+        table.className = "ticket-table";
+        const hdr = ["ID", "Descripción", "Estado", "Fecha apertura", "Último contacto", "Solución"];
+        let tr = document.createElement("tr");
+        hdr.forEach(item => {
+            let th = document.createElement("th");
+            th.innerText = item;
+            tr.appendChild(th);
+        });
+        table.appendChild(tr);
+
+        tickets.forEach(t => {
+            const descripcion = t.descripcion || t.motivo || '';
+            const estado = t.estado_solucion || t.estado || '';
+            const fecha = t.fecha_apertura || t.fecha || '';
+            const ultimo = t.ultimo_contacto || '';
+            const solucion = t.solucion || '';
+
+            let estadoText = estado;
+            if (estado === 1 || estado === '1') estadoText = 'Abierto';
+            if (estado === 2 || estado === '2') estadoText = 'Resuelto';
+            if (estado === 3 || estado === '3') estadoText = 'Cerrado';
+
+            let trl = document.createElement("tr");
+            trl.innerHTML = `<td>${t.id || ''}</td>
+                             <td>${escapeHtml(descripcion)}</td>
+                             <td>${escapeHtml(String(estadoText))}</td>
+                             <td>${escapeHtml(fecha)}</td>
+                             <td>${escapeHtml(ultimo)}</td>
+                             <td>${escapeHtml(solucion)}</td>`;
+            table.appendChild(trl);
+        });
+
+        container.appendChild(table);
+    }
+
+    async function cargarTickets(cliente) {
+        const mensajes = document.getElementById('mensajes');
+        if (mensajes) mensajes.textContent = 'Cargando tickets...';
+
+        try {
+            const res = await fetch('http://localhost:8080/api/listarTicket', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ID: cliente.id })
+            });
+
+            const result = await res.json();
+
+            if (result.response === 'OK' && Array.isArray(result.data)) {
+                if (result.data.length === 0) {
+                    if (mensajes) mensajes.innerHTML = '<div class="no-tickets">No tiene tickets existentes.</div>';
+                    document.getElementById('app').innerHTML = '';
+                } else {
+                    if (mensajes) mensajes.textContent = '';
+                    dibujarTabla(result.data);
+                }
+            } else {
+                if (mensajes) mensajes.innerHTML = `<div style="color: red;">Error al obtener tickets: ${escapeHtml(result.message || JSON.stringify(result))}</div>`;
+            }
+        } catch (err) {
+            console.error(err);
+            if (mensajes) mensajes.innerHTML = `<div style="color: red;">Error de comunicación con el servidor.</div>`;
+        }
+    }
+
+    (function init() {
+        const cliente = obtenerClienteLocal();
+        if (!cliente || !cliente.id) {
+            alert('No se encontró usuario en sesión. Por favor inicie sesión.');
+            window.location.href = 'loginClient.html';
+            return;
+        }
+
+        // rellenar datos de usuario en la UI
+        const elCliente = document.getElementById('datoCliente');
+        const elNombre = document.getElementById('datoNombre');
+        const elContacto = document.getElementById('datoContacto');
+        const elIngreso = document.getElementById('datoIngreso');
+
+        if (elCliente) elCliente.innerText = cliente.id || '-';
+        if (elNombre) elNombre.innerText = cliente.nombre || cliente.contacto || '-';
+        if (elContacto) elContacto.innerText = cliente.contacto || '-';
+        if (elIngreso) elIngreso.innerText = cliente.fecha_ultimo_ingreso || cliente.fecha_alta || '-';
+
+        cargarTickets(cliente);
+    })();
+
+    // cerrar sesión (protección por si no existe el botón)
+    const cerrarBtn = document.getElementById('cerrarSesion');
+    if (cerrarBtn) {
+      cerrarBtn.addEventListener('click', () => {
+        sessionStorage.removeItem('cliente');
+        window.location.href = 'loginClient.html';
+      });
+    }
+    </script>
+</body>
+</html>
